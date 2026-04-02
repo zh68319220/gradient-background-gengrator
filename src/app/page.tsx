@@ -6,8 +6,11 @@ import { Input } from '@/components/ui/input';
 import { useGradientGenerator } from '@/hooks/useGradientGenerator';
 import { colorPresets } from '@/lib/constants';
 import { colorToParam } from '@/lib/utils';
-import { Download, RefreshCw, Plus, Trash2, Palette, Sparkles, Layers, Code, Zap } from 'lucide-react';
+import { Download, RefreshCw, Palette, Sparkles, Layers, Code, Zap, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ColorWheel } from '@/components/ColorWheel';
+
+type SelectionMode = 'free' | 'recommended';
 
 export default function GradientGenerator() {
   const {
@@ -23,30 +26,40 @@ export default function GradientGenerator() {
     downloadGradient
   } = useGradientGenerator();
 
-  const [newColor, setNewColor] = useState('');
   const [apiLinkCopied, setApiLinkCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>('free');
+  const [showAdvancedColors, setShowAdvancedColors] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     generateGradient();
   }, [generateGradient]);
 
-  const handleColorChange = (index: number, color: string) => {
+  const primaryColor = colors[0] || '#5135FF';
+  const secondaryColor = colors[1] || '#FF5828';
+
+  const handleColorChange = (newPrimary: string, newSecondary: string) => {
+    const newColors = [...colors];
+    newColors[0] = newPrimary;
+    newColors[1] = newSecondary;
+    setColors(newColors);
+  };
+
+  const handleColorChangeAtIndex = (index: number, color: string) => {
     const newColors = [...colors];
     newColors[index] = color;
     setColors(newColors);
   };
 
   const addColor = () => {
-    if (newColor && colors.length < 8) {
-      setColors([...colors, newColor]);
-      setNewColor('');
+    if (colors.length < 8) {
+      setColors([...colors, '#000000']);
     }
   };
 
   const removeColor = (index: number) => {
-    if (colors.length > 1) {
+    if (colors.length > 2) {
       const newColors = colors.filter((_, i) => i !== index);
       setColors(newColors);
     }
@@ -94,7 +107,7 @@ export default function GradientGenerator() {
             Gradient Generator
           </h1>
           <p className="text-lg sm:text-xl text-muted-foreground font-sans max-w-2xl mx-auto leading-relaxed">
-            Create stunning, randomized SVG gradients for your next project. 
+            Create stunning, randomized SVG gradients with smart color recommendations. 
             <span className="text-primary font-medium ml-1">Simple, fast, and open source.</span>
           </p>
         </div>
@@ -209,74 +222,108 @@ export default function GradientGenerator() {
               </div>
             </div>
 
-            {/* Colors */}
+            {/* Color Selection Mode */}
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div className="flex items-center gap-2">
                   <Palette className="w-5 h-5 text-primary" />
-                  <h2 className="font-display font-semibold text-lg">Colors</h2>
+                  <h2 className="font-display font-semibold text-lg">Color Selection</h2>
                 </div>
-                <span className="text-xs font-mono bg-muted px-2 py-1 rounded-md text-muted-foreground">
-                  {colors.length}/8
-                </span>
-              </div>
-              
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                {colors.map((color, index) => (
-                  <div key={index} className="flex items-center gap-3 group">
-                    <div className="relative flex-shrink-0">
-                       <Input
-                        type="color"
-                        value={color}
-                        onChange={(e) => handleColorChange(index, e.target.value)}
-                        className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
-                      />
-                    </div>
-                    <Input
-                      type="text"
-                      value={color.toUpperCase()}
-                      onChange={(e) => handleColorChange(index, e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeColor(index)}
-                      disabled={colors.length <= 1}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
               </div>
 
-               {colors.length < 8 && (
-                <div className="flex items-center gap-3 pt-2">
-                   <div className="relative flex-shrink-0">
-                      <Input
-                        type="color"
-                        value={newColor || '#000000'}
-                        onChange={(e) => setNewColor(e.target.value)}
-                         className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
-                      />
-                   </div>
-                   <Input
-                      type="text"
-                      placeholder="#000000"
-                      value={newColor.toUpperCase()}
-                      onChange={(e) => setNewColor(e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                   <Button 
-                    onClick={addColor}
-                    disabled={!newColor}
-                    className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
+              <div className="flex bg-muted/30 rounded-lg p-1">
+                <button
+                  onClick={() => setSelectionMode('free')}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                    selectionMode === 'free'
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Palette className="w-4 h-4" />
+                  Free Choice
+                </button>
+                <button
+                  onClick={() => setSelectionMode('recommended')}
+                  className={cn(
+                    "flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all",
+                    selectionMode === 'recommended'
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Wand2 className="w-4 h-4" />
+                  Recommended
+                </button>
+              </div>
+
+              <ColorWheel
+                primaryColor={primaryColor}
+                secondaryColor={secondaryColor}
+                onChange={handleColorChange}
+                mode={selectionMode}
+              />
+            </div>
+
+            {/* Advanced Colors (Toggle) */}
+            <div className="space-y-4">
+              <button
+                onClick={() => setShowAdvancedColors(!showAdvancedColors)}
+                className="w-full flex items-center justify-between text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <span>Advanced Colors ({colors.length}/8)</span>
+                <span className="text-xs">{showAdvancedColors ? '▲' : '▼'}</span>
+              </button>
+
+              {showAdvancedColors && (
+                <div className="space-y-3 pt-2">
+                  {colors.slice(2).map((color, index) => {
+                    const actualIndex = index + 2;
+                    return (
+                      <div key={actualIndex} className="flex items-center gap-3 group">
+                        <div className="relative flex-shrink-0">
+                           <Input
+                            type="color"
+                            value={color}
+                            onChange={(e) => handleColorChangeAtIndex(actualIndex, e.target.value)}
+                            className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
+                          />
+                        </div>
+                        <Input
+                          type="text"
+                          value={color.toUpperCase()}
+                          onChange={(e) => handleColorChangeAtIndex(actualIndex, e.target.value)}
+                          className="font-mono text-sm tracking-wider uppercase"
+                        />
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeColor(actualIndex)}
+                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </Button>
+                      </div>
+                    );
+                  })}
+
+                  {colors.length < 8 && (
+                    <Button
+                      onClick={addColor}
+                      variant="outline"
+                      className="w-full border-dashed"
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add Color
+                    </Button>
+                  )}
                 </div>
-               )}
+              )}
             </div>
 
             {/* Presets */}

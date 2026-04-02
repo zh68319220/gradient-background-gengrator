@@ -5,6 +5,17 @@ A powerful Next.js application for creating stunning SVG gradient backgrounds wi
 ## Features
 
 - **Real-time Preview**: See your gradient backgrounds update instantly as you modify colors
+- **Color Wheel Selection**: Interactive color wheel for intuitive dual-color selection
+- **Dual Selection Modes**:
+  - **Free Choice Mode**: Independently select two colors on the color wheel
+  - **Recommended Mode**: Choose one color and get AI-inspired complementary color combinations
+- **Smart Color Recommendations**: 6 color harmony algorithms including:
+  - Complementary (互补色)
+  - Analogous (类似色)
+  - Triadic (三角色)
+  - Split Complementary (分裂互补)
+  - Tetradic (四方形色)
+  - Monochromatic (单色渐变)
 - **Custom Color Palettes**: Add up to 8 colors to create unique gradients
 - **Preset Templates**: Choose from professionally designed color combinations
 - **API Integration**: Generate gradients programmatically via REST API
@@ -21,12 +32,54 @@ Run the Next.js development server:
 
 ```bash
 npm run dev
-# or similar package manager command
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+## Color Selection Modes
+
+### Free Choice Mode
+- Drag the primary and secondary markers on the color wheel
+- Each marker can be independently positioned
+- Real-time preview of the selected gradient
+
+### Recommended Mode
+- Select your primary color
+- Browse 6 professionally calculated color harmonies
+- Click on any recommendation to apply it instantly
+- Perfect for creating aesthetically pleasing color combinations
+
+## Color Harmony Algorithms
+
+The application implements 6 classic color harmony algorithms:
+
+1. **Complementary (互补色)**: Colors opposite each other on the color wheel (180° apart)
+2. **Analogous (类似色)**: Colors adjacent to each other on the color wheel (±30°)
+3. **Triadic (三角色)**: Three colors equally spaced on the color wheel (120° apart)
+4. **Split Complementary (分裂互补)**: A base color plus two colors adjacent to its complement
+5. **Tetradic (四方形色)**: Four colors arranged in a rectangle on the color wheel
+6. **Monochromatic (单色渐变)**: Variations of a single hue with different lightness
+
+## Testing
+
+### Run Type Checking
+```bash
+npm run lint
+```
+
+### Build the Project
+```bash
+npm run build
+```
+
+### Test Color Utilities
+To run the color utility tests, you can create a simple Node.js script or use the test file directly. The test file is located at `src/lib/colorUtils.test.ts` and covers:
+- Color space conversions (HEX ↔ RGB ↔ HSL)
+- Color harmony generation
+- Validation functions
+- Normalization functions
 
 ## Preview
 
