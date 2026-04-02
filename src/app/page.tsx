@@ -1,18 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useGradientGenerator } from '@/hooks/useGradientGenerator';
-import { colorPresets } from '@/lib/constants';
+import { ColorPicker } from '@/components/ColorPicker';
 import { colorToParam } from '@/lib/utils';
-import { Download, RefreshCw, Plus, Trash2, Palette, Sparkles, Layers, Code, Zap } from 'lucide-react';
+import { Download, RefreshCw, Layers, Code, Zap, Palette } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function GradientGenerator() {
   const {
-    colors,
-    setColors,
+    primaryColor,
+    setPrimaryColor,
+    secondaryColor,
+    setSecondaryColor,
     width,
     setWidth,
     height,
@@ -20,10 +22,11 @@ export default function GradientGenerator() {
     svgContent,
     isGenerating,
     generateGradient,
-    downloadGradient
+    downloadGradient,
+    swapColors,
+    randomizeColors,
   } = useGradientGenerator();
 
-  const [newColor, setNewColor] = useState('');
   const [apiLinkCopied, setApiLinkCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -32,29 +35,12 @@ export default function GradientGenerator() {
     generateGradient();
   }, [generateGradient]);
 
-  const handleColorChange = (index: number, color: string) => {
-    const newColors = [...colors];
-    newColors[index] = color;
-    setColors(newColors);
-  };
-
-  const addColor = () => {
-    if (newColor && colors.length < 8) {
-      setColors([...colors, newColor]);
-      setNewColor('');
+  // 当颜色改变时重新生成渐变
+  useEffect(() => {
+    if (mounted) {
+      generateGradient();
     }
-  };
-
-  const removeColor = (index: number) => {
-    if (colors.length > 1) {
-      const newColors = colors.filter((_, i) => i !== index);
-      setColors(newColors);
-    }
-  };
-
-  const applyPreset = (preset: typeof colorPresets[0]) => {
-    setColors(preset.colors);
-  };
+  }, [primaryColor, secondaryColor, width, height, mounted, generateGradient]);
 
   const generateApiLink = () => {
     if (!mounted) return '';
@@ -62,7 +48,8 @@ export default function GradientGenerator() {
       ? `${window.location.origin}/api`
       : '/api';
     const params = new URLSearchParams();
-    colors.forEach(color => params.append('colors', colorToParam(color)));
+    params.append('colors', colorToParam(primaryColor));
+    params.append('colors', colorToParam(secondaryColor));
     params.append('width', width.toString());
     params.append('height', height.toString());
     return `${baseUrl}?${params.toString()}`;
@@ -94,8 +81,8 @@ export default function GradientGenerator() {
             Gradient Generator
           </h1>
           <p className="text-lg sm:text-xl text-muted-foreground font-sans max-w-2xl mx-auto leading-relaxed">
-            Create stunning, randomized SVG gradients for your next project. 
-            <span className="text-primary font-medium ml-1">Simple, fast, and open source.</span>
+            创建令人惊叹的SVG渐变背景。
+            <span className="text-primary font-medium ml-1">智能配色,实时预览,一键导出。</span>
           </p>
         </div>
 
@@ -113,7 +100,7 @@ export default function GradientGenerator() {
                 ) : (
                   <div className="flex flex-col items-center gap-3 text-muted-foreground">
                     <div className="animate-spin rounded-full h-10 w-10 border-4 border-muted border-t-primary"></div>
-                    <span className="text-sm font-medium font-display">Generating...</span>
+                    <span className="text-sm font-medium font-display">生成中...</span>
                   </div>
                 )}
                 
@@ -125,7 +112,7 @@ export default function GradientGenerator() {
                     className="bg-white/90 dark:bg-black/80 hover:bg-white dark:hover:bg-black text-foreground shadow-sm backdrop-blur-sm border border-black/5 dark:border-white/10"
                   >
                     <RefreshCw className={cn("w-4 h-4 mr-2", isGenerating && "animate-spin")} />
-                    Regenerate
+                    重新生成
                   </Button>
                 </div>
               </div>
@@ -138,7 +125,7 @@ export default function GradientGenerator() {
                 className="flex-1 h-12 text-base font-medium shadow-md hover:shadow-lg transition-all"
               >
                 <Download className="w-5 h-5 mr-2" />
-                Download SVG
+                下载 SVG
               </Button>
               <Button 
                 variant="outline"
@@ -146,7 +133,7 @@ export default function GradientGenerator() {
                 onClick={copyApiLink}
               >
                  <Code className="w-5 h-5 mr-2" />
-                 {apiLinkCopied ? 'Link Copied!' : 'Copy API Link'}
+                 {apiLinkCopied ? '已复制!' : '复制API链接'}
               </Button>
             </div>
 
@@ -154,19 +141,19 @@ export default function GradientGenerator() {
             <div className="bg-muted/30 rounded-xl border border-border p-6 space-y-4">
               <div className="flex items-center gap-2 font-display text-lg font-semibold">
                 <Zap className="w-5 h-5 text-chart-2" />
-                <span>Developer API</span>
+                <span>开发者 API</span>
               </div>
               <div className="bg-card border border-border rounded-lg p-4 font-mono text-xs sm:text-sm text-muted-foreground break-all shadow-sm">
-                {generateApiLink() || 'Loading...'}
+                {generateApiLink() || '加载中...'}
               </div>
                <div className="flex gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1.5">
                     <div className="w-2 h-2 rounded-full bg-primary"></div>
-                    <span>Hex colors required</span>
+                    <span>支持双色彩参数</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <div className="w-2 h-2 rounded-full bg-chart-2"></div>
-                    <span>Auto-optimized</span>
+                    <span>自动生成中间过渡色</span>
                   </div>
                 </div>
             </div>
@@ -179,11 +166,11 @@ export default function GradientGenerator() {
             <div className="space-y-4">
               <div className="flex items-center gap-2 pb-2 border-b border-border">
                  <Layers className="w-5 h-5 text-primary" />
-                 <h2 className="font-display font-semibold text-lg">Dimensions</h2>
+                 <h2 className="font-display font-semibold text-lg">尺寸设置</h2>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Width</label>
+                  <label className="text-sm font-medium text-muted-foreground">宽度</label>
                   <div className="relative">
                     <Input
                       type="number"
@@ -195,7 +182,7 @@ export default function GradientGenerator() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-muted-foreground">Height</label>
+                  <label className="text-sm font-medium text-muted-foreground">高度</label>
                   <div className="relative">
                     <Input
                       type="number"
@@ -209,106 +196,25 @@ export default function GradientGenerator() {
               </div>
             </div>
 
-            {/* Colors */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <div className="flex items-center gap-2">
-                  <Palette className="w-5 h-5 text-primary" />
-                  <h2 className="font-display font-semibold text-lg">Colors</h2>
-                </div>
-                <span className="text-xs font-mono bg-muted px-2 py-1 rounded-md text-muted-foreground">
-                  {colors.length}/8
-                </span>
-              </div>
-              
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                {colors.map((color, index) => (
-                  <div key={index} className="flex items-center gap-3 group">
-                    <div className="relative flex-shrink-0">
-                       <Input
-                        type="color"
-                        value={color}
-                        onChange={(e) => handleColorChange(index, e.target.value)}
-                        className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
-                      />
-                    </div>
-                    <Input
-                      type="text"
-                      value={color.toUpperCase()}
-                      onChange={(e) => handleColorChange(index, e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeColor(index)}
-                      disabled={colors.length <= 1}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-
-               {colors.length < 8 && (
-                <div className="flex items-center gap-3 pt-2">
-                   <div className="relative flex-shrink-0">
-                      <Input
-                        type="color"
-                        value={newColor || '#000000'}
-                        onChange={(e) => setNewColor(e.target.value)}
-                         className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
-                      />
-                   </div>
-                   <Input
-                      type="text"
-                      placeholder="#000000"
-                      value={newColor.toUpperCase()}
-                      onChange={(e) => setNewColor(e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                   <Button 
-                    onClick={addColor}
-                    disabled={!newColor}
-                    className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-               )}
-            </div>
-
-            {/* Presets */}
-             <div className="space-y-4">
-              <div className="flex items-center gap-2 pb-2 border-b border-border">
-                 <Sparkles className="w-5 h-5 text-primary" />
-                 <h2 className="font-display font-semibold text-lg">Presets</h2>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {colorPresets.map((preset) => (
-                  <button
-                    key={preset.name}
-                    onClick={() => applyPreset(preset)}
-                    className="group relative overflow-hidden rounded-lg aspect-[3/2] border border-border shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5"
-                  >
-                    <div 
-                      className="absolute inset-0" 
-                      style={{ background: `linear-gradient(135deg, ${preset.colors.join(', ')})` }}
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-                    <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/50 to-transparent">
-                      <span className="text-xs font-medium text-white drop-shadow-sm">
-                        {preset.name}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Color Picker */}
+            <ColorPicker
+              primaryColor={primaryColor}
+              secondaryColor={secondaryColor}
+              onPrimaryChange={setPrimaryColor}
+              onSecondaryChange={setSecondaryColor}
+              onSwapColors={swapColors}
+              onRandomColors={randomizeColors}
+            />
 
           </div>
         </div>
+
+        {/* Footer */}
+        <footer className="text-center text-sm text-muted-foreground pt-8 border-t border-border">
+          <p>
+            基于色彩理论智能推荐 · 支持自由选择与智能推荐双模式
+          </p>
+        </footer>
       </div>
     </div>
   );
